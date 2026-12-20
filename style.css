@@ -1,0 +1,37 @@
+/* Udseende som Gym-appen (farver, skrift, felter og knapper er taget derfra). */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#101010);--card:light-dark(#ffffff,#252525);--ink:light-dark(#17181a,#f1f1f1);--mut:light-dark(#5f626a,#a6a6aa);--line:light-dark(#e2e2e6,#3a3a3a);--field:light-dark(#dedee4,#3a3a3a);--bar:light-dark(#ffffff,#000000);--acc:#d7261e;--accT:light-dark(#c8201a,#ff5b50);--accInk:#fff;--barH:58px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(4vw,14px) calc(var(--barH) + 24px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-weight:600;font-size:21px;line-height:1.15;margin:0}
+h2{font-size:18px;font-weight:600;margin:26px 0 8px}
+h3{font-size:15px;font-weight:600;margin:16px 0 6px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--bar);border-top:1px solid var(--line);padding:0 max(4px,calc((100% - 640px)/2)) env(safe-area-inset-bottom)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--barH);padding:0 2px;border:0;background:none;color:var(--mut);font:500 12px/1.2 Archivo,sans-serif;cursor:pointer}
+nav button svg{display:block;width:24px;height:24px}
+nav button[aria-pressed=true]{color:var(--accT)}
+nav button:focus-visible{outline-offset:-3px}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:5px}
+input{width:100%;min-height:44px;font:16px Archivo,sans-serif;border:0;background:var(--field);color:var(--ink);border-radius:5px;padding:8px 12px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accT);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.primary{flex:1;min-height:46px;border:0;border-radius:5px;background:var(--acc);color:var(--accInk);font:600 15px Archivo,sans-serif;cursor:pointer;padding:0 16px}
+.ghost{min-height:42px;padding:0 14px;border:0;border-radius:5px;background:var(--field);color:var(--ink);font:500 14px Archivo,sans-serif;cursor:pointer}
+.ghost.sure{background:var(--acc);color:var(--accInk)}
+button:disabled{opacity:.5;cursor:default}
+.sbox{background:var(--card);border-radius:8px;padding:14px;margin-bottom:8px}
+.meta{color:var(--mut);font-size:13px}
+.flag{color:var(--accT);font-size:13px;font-weight:500}
+.ver{font-size:12px;color:var(--mut);margin:18px 0 0;text-align:center}
+.akt{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:8px;padding:12px 14px;margin-bottom:8px;color:var(--ink);font:15px/1.4 Archivo,sans-serif;cursor:pointer}
+.akt b{font-weight:600}
+.liste{margin:0;padding:0;list-style:none;font-size:14px}
+.liste li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:6px 0;border-top:1px solid var(--line)}
+.liste li:first-child{border-top:0}
+.liste .n{overflow-wrap:anywhere}
+.liste .v{text-align:right;overflow-wrap:anywhere;max-width:55vw}
+details{background:var(--card);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.btns .ghost{flex:1 1 auto}

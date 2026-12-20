@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardio</title>
+<meta name="theme-color" content="#141518">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cardio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Cardio</h1></header>
+
+  <main id="vAkt">
+    <div id="aktListe">
+      <button class="primary" type="button" id="hentListe" style="width:100%">Hent aktiviteter (seneste 14 dage)</button>
+      <p class="meta" id="listeStatus"></p>
+      <div id="liste"></div>
+    </div>
+    <div id="aktDetalje" hidden>
+      <button class="ghost" type="button" id="tilbage">‹ Tilbage til listen</button>
+      <div id="detalje"></div>
+    </div>
+  </main>
+
+  <main id="vSet" hidden>
+    <h2 style="margin-top:4px">Garmin</h2>
+    <div class="sbox" id="garminBox"></div>
+  </main>
+
+  <p class="ver" id="ver"></p>
+</div>
+<nav>
+  <button type="button" data-tab="akt" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-5 4 10 2.5-5h5"/></svg>Aktiviteter</button>
+  <button type="button" data-tab="set" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Indstillinger</button>
+</nav>
+<script src="profil.js"></script>
+<script src="fit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

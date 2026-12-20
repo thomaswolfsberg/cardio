@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Kun til test. Garmins FIT SDK bruges som facit for fit.js og til at lave profil.js; den lægges ikke op med appen.",
+  "devDependencies": { "@garmin/fitsdk": "21.223.0", "playwright": "1.63.0" }
+}
