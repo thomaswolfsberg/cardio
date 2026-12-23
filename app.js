@@ -1,7 +1,8 @@
 // Cardio-appen, første trin: Garmin-nøgle, liste over aktiviteter (seneste 14 dage),
 // og for én aktivitet: oversigt over Garmins opsummering og originalfilen (FIT) samt gem begge uændret.
+// Fra 0.2.0: egne pulszoner (3 zoner ud fra 2 tærskler eller 5 zoner med 4 grænser) og tid i zoner pr. aktivitet.
 'use strict';
-const APP_VERSION = '0.1.0', APP_DATE = '20. dec. 2026';
+const APP_VERSION = '0.2.0', APP_DATE = '23. dec. 2026';
 const GARMIN_URL = 'https://cardio-garmin.vercel.app/api/garmin';
 // Nøglen gemmes kun på telefonen under cardio-appens eget navn (Gym-appens nøgle læses og ændres ikke).
 const KG = 'cardio.garmin';
@@ -23,7 +24,7 @@ document.querySelector('nav').addEventListener('click', e => {
   fane = b.dataset.tab;
   document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   $('vAkt').hidden = fane !== 'akt'; $('vSet').hidden = fane !== 'set';
-  if (fane === 'set') visNøgle();
+  if (fane === 'set') { zoneBesked = ''; visNøgle(); visZoner(); }
 });
 
 /* ---------- Indstillinger: Garmin-nøgle ---------- */
@@ -48,6 +49,43 @@ $('garminBox').addEventListener('click', e => {
   } else if (d.slet !== undefined) { sletSpørg = true; nøgleBesked = ''; visNøgle(); }
   else if (d.sletJa !== undefined) { const g = gGet(); delete g.key; sletSpørg = false; nøgleBesked = gSet(g) ? 'Nøglen er slettet.' : 'Nøglen kunne ikke slettes.'; visNøgle(); }
   else if (d.sletNej !== undefined) { sletSpørg = false; visNøgle(); }
+});
+
+/* ---------- Indstillinger: pulszoner (fra 0.2.0) ----------
+   Gemmes under cardio.zoner: { model: '3' | '5', t3: [T1, T2] | [], t5: [g1, g2, g3, g4] | [] }. Begge sæt gemmes. */
+const KZ = 'cardio.zoner';
+const zGet = () => { let z; try { z = JSON.parse(localStorage.getItem(KZ)); } catch (e) {} z = z || {}; return { model: z.model === '5' ? '5' : '3', t3: Array.isArray(z.t3) ? z.t3 : [], t5: Array.isArray(z.t5) ? z.t5 : [] }; };
+const Z_FELT = { t3: ['1. tærskel', '2. tærskel'], t5: ['Grænse zone 1/2', 'Grænse zone 2/3', 'Grænse zone 3/4', 'Grænse zone 4/5'] };
+let zoneBesked = '';
+function visZoner() {
+  const z = zGet();
+  const felter = sæt => Z_FELT[sæt].map((n, i) => `<label for="z-${sæt}-${i}">${n} (slag/min)</label><input id="z-${sæt}-${i}" type="number" inputmode="numeric" min="30" max="250" step="1" value="${esc(z[sæt][i] ?? '')}" style="margin-bottom:8px">`).join('');
+  $('zoneBox').innerHTML = `<p class="meta" style="margin:0 0 8px">Vælg zonemodel. Grænserne for begge modeller gemmes på denne telefon.</p>` +
+    `<div class="row" style="margin-bottom:10px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="zmodel" value="3" style="width:auto;min-height:0"${z.model === '3' ? ' checked' : ''}>3 zoner (2 tærskler)</label>` +
+    `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="zmodel" value="5" style="width:auto;min-height:0"${z.model === '5' ? ' checked' : ''}>5 zoner (4 grænser)</label></div>` +
+    `<h3>3 zoner</h3>${felter('t3')}<h3>5 zoner</h3>${felter('t5')}` +
+    `<button class="ghost" type="button" data-zgem>Gem zoner</button><p class="meta" id="zoneBesked" style="margin:8px 0 0">${esc(zoneBesked)}</p>`;
+}
+// Et sæt er enten helt tomt eller helt udfyldt med hele tal 30-250, der stiger.
+function læsSæt(sæt) {
+  const v = Z_FELT[sæt].map((_, i) => $(`z-${sæt}-${i}`).value.trim());
+  const navn = sæt === 't3' ? '3 zoner' : '5 zoner';
+  if (v.every(x => x === '')) return { ok: true, tal: [] };
+  if (v.some(x => x === '')) return { ok: false, fejl: `${navn}: udfyld alle felter, eller lad dem alle være tomme.` };
+  if (v.some(x => !/^\d+$/.test(x) || +x < 30 || +x > 250)) return { ok: false, fejl: `${navn}: grænserne skal være hele tal mellem 30 og 250.` };
+  const tal = v.map(Number);
+  if (tal.some((x, i) => i && x <= tal[i - 1])) return { ok: false, fejl: `${navn}: grænserne skal stige fra felt til felt.` };
+  return { ok: true, tal };
+}
+$('zoneBox').addEventListener('click', e => {
+  if (e.target.dataset.zgem === undefined) return;
+  const a = læsSæt('t3'), b = læsSæt('t5');
+  const model = (document.querySelector('input[name="zmodel"]:checked') || {}).value === '5' ? '5' : '3';
+  // Ved fejl bliver det indtastede stående, så det kan rettes.
+  if (!a.ok || !b.ok) { zoneBesked = [a.fejl, b.fejl].filter(Boolean).join(' ') + ' Intet er gemt.'; $('zoneBesked').textContent = zoneBesked; return; }
+  try { localStorage.setItem(KZ, JSON.stringify({ model, t3: a.tal, t5: b.tal })); zoneBesked = 'Zonerne er gemt.'; }
+  catch (err) { zoneBesked = 'Zonerne kunne ikke gemmes på telefonen.'; }
+  visZoner();
 });
 
 /* ---------- Kald til Garmin-funktionen ---------- */
@@ -178,7 +216,26 @@ async function hentFil(id) {
     if (!fitFiler.length) { $('filDel').innerHTML = `<h3>Originalfilen</h3><p class="flag">Garmin sendte en ZIP-fil uden FIT-fil. Den indeholder: ${esc(ud.map(x => x.navn).join(', ') || 'ingenting')}.</p>`; return; }
   } else if (erFit) fitFiler = [{ navn: 'originalfil.fit', data: bytes }];
   else { $('filDel').innerHTML = `<h3>Originalfilen</h3><p class="flag">Garmin sendte en fil, appen ikke kender (${bytes.length} byte). Gem den og send den til Claude.</p>`; return; }
-  $('filDel').innerHTML = fitFiler.map(f => visFit(f, erZip ? bytes.length : null)).join('');
+  $('filDel').innerHTML = visZonetid(fitFiler) + fitFiler.map(f => visFit(f, erZip ? bytes.length : null)).join('');
+}
+
+// Tid i pulszoner (fra 0.2.0), øverst ved aktiviteten.
+function visZonetid(fitFiler) {
+  const z = zGet(), gr = z.model === '5' ? z.t5 : z.t3;
+  let h = `<h3>Tid i pulszoner (${z.model} zoner)</h3>`;
+  if (gr.length !== (z.model === '5' ? 4 : 2)) return h + `<p class="meta">Indtast dine zonegrænser under Indstillinger.</p>`;
+  const læst = fitFiler.map(f => FIT.læs(f.data));
+  const besk = læst.flatMap(l => l.filer.flatMap(x => x.beskeder));
+  const r = ZONER.beregn(besk, gr);
+  if (!besk.length) return h + `<p class="flag">Filen kunne ikke læses.</p>`;
+  if (læst.some(l => l.fejl)) h += `<p class="flag">Filen kunne kun læses delvist. Tallene bygger på det, appen nåede at læse.</p>`;
+  if (!r.harPuls) return h + `<p class="flag">Filen har ingen puls.</p>`;
+  const pct = s => r.samlet ? (s / r.samlet * 100).toLocaleString('da-DK', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' : '–';
+  const interval = i => i === 0 ? `under ${gr[0]}` : i === gr.length ? `${gr[i - 1]} og op` : `${gr[i - 1]}–${gr[i] - 1}`;
+  h += `<div class="sbox"><ul class="liste">` + r.zoner.map((s, i) => `<li><span class="n">Zone ${i + 1} <span class="meta">(${interval(i)} slag/min)</span></span><span class="v">${varighed(s)} · ${pct(s)}</span></li>`).join('') +
+    `<li><span class="n"><b>Samlet</b> <span class="meta">(tid med tidtagning)</span></span><span class="v"><b>${varighed(r.samlet)}</b></span></li></ul></div>` +
+    `<p class="meta">${r.huller ? `${varighed(r.huller)} (${pct(r.huller)}) af tiden lå i huller på mere end ${ZONER.HUL} s mellem pulsmålinger.` : `Ingen huller på mere end ${ZONER.HUL} s mellem pulsmålinger.`}</p>`;
+  return h;
 }
 
 // Oversigt over én FIT-fil.

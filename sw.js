@@ -1,7 +1,7 @@
 // Offline-cache for cardio-appen. Sletter kun sine egne lagre (navne, der begynder med "cardio-"),
 // aldrig Gym-appens eller de andre apps' på thomaswolfsberg.github.io.
-const CACHE = 'cardio-v0.1.0';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'fit.js', 'profil.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'cardio-v0.2.0';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'fit.js', 'zoner.js', 'profil.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('cardio-') && x !== CACHE).map(x => caches.delete(x)))));

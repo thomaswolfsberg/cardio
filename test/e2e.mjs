@@ -65,6 +65,20 @@ const lager = await page.evaluate(() => ({ c: localStorage.getItem('cardio.garmi
 tjek(JSON.parse(lager.c).key === 'MIN-NØGLE', 'nøglen ligger under cardio.garmin (uden mellemrum)');
 tjek(JSON.parse(lager.g).key === 'GYM-NØGLE', 'Gym-appens nøgle er urørt');
 
+// 2b. Pulszoner (fra 0.2.0)
+await page.click('[data-zgem]');
+tjek((await page.textContent('#zoneBox')).includes('Zonerne er gemt'), 'zoner: tomme sæt kan gemmes');
+await page.fill('#z-t3-0', '150'); await page.fill('#z-t3-1', '120'); await page.click('[data-zgem]');
+tjek((await page.textContent('#zoneBox')).includes('skal stige') && !(await page.evaluate(() => JSON.parse(localStorage.getItem('cardio.zoner')).t3.length)), 'zoner: faldende grænser afvises, intet gemt');
+await page.fill('#z-t3-0', '120'); await page.fill('#z-t3-1', ''); await page.click('[data-zgem]');
+tjek((await page.inputValue('#z-t3-0')) === '120', 'zoner: det indtastede bliver stående ved fejl');
+tjek((await page.textContent('#zoneBox')).includes('udfyld alle felter'), 'zoner: halvt udfyldt sæt afvises');
+await page.fill('#z-t3-1', '300'); await page.click('[data-zgem]');
+tjek((await page.textContent('#zoneBox')).includes('hele tal mellem 30 og 250'), 'zoner: ugyldigt tal afvises');
+await page.fill('#z-t3-0', '120'); await page.fill('#z-t3-1', '150'); await page.click('[data-zgem]');
+const zl = await page.evaluate(() => JSON.parse(localStorage.getItem('cardio.zoner')));
+tjek(zl.model === '3' && zl.t3.join() === '120,150' && zl.t5.length === 0, 'zoner: 3 zoner gemt (standard valgt): ' + JSON.stringify(zl));
+
 // 3. Liste
 await page.click('nav button[data-tab="akt"]');
 await page.click('#hentListe');
@@ -85,6 +99,15 @@ tjek(fil.includes('Målinger over tid') && fil.includes('Puls') && fil.includes(
 tjek(/Omgange: \d+/.test(fil), 'originalfil: antal omgange vist');
 tjek(!fil.includes('flag') && !(await page.$('#filDel .flag')), 'originalfil: ingen fejl');
 const tekstFil = fil;
+// Tid i pulszoner: samme tal som zoner.js giver for filen (regnet i Node)
+{
+  const { createRequire } = await import('module');
+  const req = createRequire(import.meta.url);
+  const FITn = req('../fit.js'), Z = req('../zoner.js');
+  const r = Z.beregn(FITn.læs(fs.readFileSync(fitSti)).filer.flatMap(f => f.beskeder), [120, 150]);
+  const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  tjek(fil.includes('Tid i pulszoner (3 zoner)') && r.zoner.every((s, i) => fil.includes(`Zone ${i + 1}`) ) && fil.includes('under 120') && fil.includes('120–149') && fil.includes('150 og op') && r.zoner.every(s => fil.includes(mmss(s))) && fil.includes(mmss(r.samlet)), 'tid i zoner vist med de rigtige tal: ' + r.zoner.map(mmss).join(' / ') + ' af ' + mmss(r.samlet));
+}
 // Tidspunkt (dateTime) vises i telefonens tid (her dansk tid), ikke UTC.
 const { createRequire } = await import('module');
 const FIT = createRequire(import.meta.url)('../fit.js');
@@ -104,6 +127,17 @@ tjek(sha(b2) === sha(zip) && d2.suggestedFilename() === 'garmin-aktivitet-111-or
 const bredde = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
 tjek(bredde[0] <= bredde[1], `ingen vandret rulning på 390 px skærm (${bredde[0]} px)`);
 await page.screenshot({ path: path.join(dir, 'aktivitet.png'), fullPage: false });
+
+// 6b. Skift til 5 zoner uden grænser: beder om grænser; Garmin-nøglen er urørt
+await page.click('nav button[data-tab="set"]');
+await page.check('input[name="zmodel"][value="5"]'); await page.click('[data-zgem]');
+await page.click('nav button[data-tab="akt"]');
+await page.click('#tilbage'); await page.click('.akt[data-i="0"]');
+await page.waitForFunction(() => document.getElementById('filDel').textContent.includes('Tid i pulszoner'), null, { timeout: 15000 });
+tjek((await page.textContent('#filDel')).includes('Tid i pulszoner (5 zoner)Indtast dine zonegrænser under Indstillinger.'), '5 zoner uden grænser: beder om grænser');
+const z2 = await page.evaluate(() => JSON.parse(localStorage.getItem('cardio.zoner')));
+tjek(z2.model === '5' && z2.t3.join() === '120,150', 'model skiftet, 3-zone-grænserne bevaret');
+tjek(JSON.parse(await page.evaluate(() => localStorage.getItem('cardio.garmin'))).key === 'MIN-NØGLE', 'Garmin-nøglen er urørt');
 
 // 7. Fejl fra Garmin på en anden aktivitet
 await page.click('#tilbage');
@@ -133,9 +167,9 @@ tjek(!efter.c.key && efter.g.key === 'GYM-NØGLE', 'slet: cardio-nøglen er væk
 
 // 10. Offline-lager: cardio-appens lager findes, Gym-appens er urørt
 const navne = await page.evaluate(async () => caches.keys());
-tjek(navne.includes('cardio-v0.1.0') && navne.includes('traeningslog-v15.25.0'), 'lagre efter start: ' + navne.join(', '));
+tjek(navne.includes('cardio-v0.2.0') && navne.includes('traeningslog-v15.25.0'), 'lagre efter start: ' + navne.join(', '));
 const ver = await page.textContent('#ver');
-tjek(ver.includes('0.1.0'), 'versionsnummer vist: ' + ver);
+tjek(ver.includes('0.2.0'), 'versionsnummer vist: ' + ver);
 
 await browser.close();
 fs.writeFileSync(path.join(dir, 'filoversigt.txt'), tekstFil);
